@@ -16,6 +16,7 @@ package etcd_shield
 
 import (
 	"context"
+	"fmt"
 
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 )
@@ -27,14 +28,17 @@ type Handler struct {
 	metrics *Metrics
 }
 
-func (w *Handler) Handle(ctx context.Context, _ admission.Request) admission.Response {
+func (w *Handler) Handle(ctx context.Context, req admission.Request) admission.Response {
 	allow, err := w.state.ReadConfig(ctx)
 	if err != nil {
 		return admission.Errored(500, err)
 	}
 
 	if !allow {
-		return admission.Denied("resource admission currently not allowed")
+		return admission.Denied(
+			fmt.Sprintf(
+				"Due to high etcd usage, the creation of new %s resources is temporarily denied. Please retry in a few minutes.",
+				req.RequestKind.Kind))
 	}
 	return admission.Allowed("resource is allowed")
 }
