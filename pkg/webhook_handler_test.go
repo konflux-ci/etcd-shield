@@ -20,6 +20,7 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	etcd_shield "github.com/konflux-ci/etcd-shield/pkg"
@@ -30,6 +31,11 @@ var _ = Describe("Pkg/WebhookHandler", func() {
 
 	BeforeEach(func() {
 		req = admission.Request{}
+		req.RequestKind = &v1.GroupVersionKind{
+			Group: "tekton.dev",
+			Version: "v1",
+			Kind: "PipelineRun",
+		}
 	})
 
 	Describe("Handle", func() {
@@ -54,7 +60,7 @@ var _ = Describe("Pkg/WebhookHandler", func() {
 
 			Expect(resp.Allowed).To(BeFalse())
 			Expect(resp.Result).NotTo(BeNil())
-			Expect(resp.Result.Message).To(Equal("resource admission currently not allowed"))
+			Expect(resp.Result.Message).To(Equal("Due to high etcd usage, the creation of new PipelineRun resources is temporarily denied. Please retry in a few minutes."))
 		})
 
 		It("returns an internal error response when ReadConfig fails", func(ctx context.Context) {
